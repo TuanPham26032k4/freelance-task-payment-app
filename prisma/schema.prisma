@@ -1,0 +1,61 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model Projects {
+  ProjectID                          Int            @id(map: "PK__Projects__761ABED03FAFAF41") @default(autoincrement())
+  ClientID                           Int
+  FreelancerID                       Int?
+  Title                              String         @db.NVarChar(200)
+  Description                        String?        @db.NVarChar(Max)
+  Budget                             Decimal        @db.Decimal(18, 2)
+  Status                             String?        @default("OPEN", map: "DF__Projects__Status__3C69FB99") @db.VarChar(20)
+  CreatedAt                          DateTime?      @default(now(), map: "DF__Projects__Create__3E52440B") @db.DateTime
+  Users_Projects_ClientIDToUsers     Users          @relation("Projects_ClientIDToUsers", fields: [ClientID], references: [UserID], onUpdate: NoAction, map: "FK_Projects_Client")
+  Users_Projects_FreelancerIDToUsers Users?         @relation("Projects_FreelancerIDToUsers", fields: [FreelancerID], references: [UserID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Projects_Freelancer")
+  Tasks                              Tasks[]
+  Transactions                       Transactions[]
+}
+
+model Tasks {
+  TaskID    Int       @id(map: "PK__Tasks__7C6949D1E4069B88") @default(autoincrement())
+  ProjectID Int
+  Title     String    @db.NVarChar(200)
+  Status    String?   @default("TODO", map: "DF__Tasks__Status__4316F928") @db.VarChar(20)
+  Position  Int?      @default(0, map: "DF__Tasks__Position__44FF419A")
+  DueDate   DateTime? @db.DateTime
+  Projects  Projects  @relation(fields: [ProjectID], references: [ProjectID], onDelete: Cascade, onUpdate: NoAction, map: "FK_Tasks_Project")
+}
+
+model Transactions {
+  TransactionID                     Int       @id(map: "PK__Transact__55433A4B163C2CE9") @default(autoincrement())
+  ProjectID                         Int
+  PayerID                           Int
+  PayeeID                           Int?
+  Amount                            Decimal   @db.Decimal(18, 2)
+  Status                            String?   @default("PENDING", map: "DF__Transacti__Statu__48CFD27E") @db.VarChar(20)
+  StripePaymentID                   String?   @db.VarChar(100)
+  CreatedAt                         DateTime? @default(now(), map: "DF__Transacti__Creat__4AB81AF0") @db.DateTime
+  Users_Transactions_PayeeIDToUsers Users?    @relation("Transactions_PayeeIDToUsers", fields: [PayeeID], references: [UserID], onDelete: NoAction, onUpdate: NoAction, map: "FK_Trans_Payee")
+  Users_Transactions_PayerIDToUsers Users     @relation("Transactions_PayerIDToUsers", fields: [PayerID], references: [UserID], onUpdate: NoAction, map: "FK_Trans_Payer")
+  Projects                          Projects  @relation(fields: [ProjectID], references: [ProjectID], onUpdate: NoAction, map: "FK_Trans_Project")
+}
+
+model Users {
+  UserID                                   Int            @id(map: "PK__Users__1788CCACEC98C801") @default(autoincrement())
+  FullName                                 String         @db.NVarChar(100)
+  Email                                    String         @unique(map: "UQ__Users__A9D105347363E304") @db.VarChar(100)
+  PasswordHash                             String         @db.VarChar(255)
+  Role                                     String         @db.VarChar(20)
+  AvatarURL                                String?        @db.VarChar(500)
+  CreatedAt                                DateTime?      @default(now(), map: "DF__Users__CreatedAt__398D8EEE") @db.DateTime
+  Projects_Projects_ClientIDToUsers        Projects[]     @relation("Projects_ClientIDToUsers")
+  Projects_Projects_FreelancerIDToUsers    Projects[]     @relation("Projects_FreelancerIDToUsers")
+  Transactions_Transactions_PayeeIDToUsers Transactions[] @relation("Transactions_PayeeIDToUsers")
+  Transactions_Transactions_PayerIDToUsers Transactions[] @relation("Transactions_PayerIDToUsers")
+}
